@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "timezone": "America/New_York",
+  "id_column": "event_id",
+  "time_column": "occurred_at",
+  "target": {"start": "2025-11-02T00:00", "end": "2025-11-02T04:00"},
+  "batches": [
+    {"name": "A", "file": "first.csv",  "start": "2025-11-02T00:00",       "end": "2025-11-02T01:00-05:00"},
+    {"name": "B", "file": "retry.csv",  "start": "2025-11-02T01:30-04:00", "end": "2025-11-02T02:00"},
+    {"name": "C", "file": "last.csv",   "start": "2025-11-02T02:30",       "end": "2025-11-02T04:00"}
+  ]
+}
