@@ -72,7 +72,7 @@ def emit(stream, message):
 
 def parse(argv, args):
     parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False, exit_on_error=False)
-    parser.add_argument("manifest", type=Path, nargs="?")
+    parser.add_argument("manifest", nargs="?")
     parser.add_argument("--lang", choices=("en", "zh"))
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--html")
@@ -110,7 +110,10 @@ def run(args):
         return 0
     try:
         path = check_html(args.html) if args.html is not None else None
-        result = audit(load_plan(args.manifest))
+        # Path drops trailing directory separators and final dot components.
+        if os.path.basename(args.manifest) in ("", "."):
+            raise Invalid("manifest_file")
+        result = audit(load_plan(Path(args.manifest)))
         if path:
             save_html(path, html_report(result, args.lang))
     except FileExistsError as exc:

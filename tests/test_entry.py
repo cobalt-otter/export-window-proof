@@ -72,6 +72,47 @@ class EntryTests(unittest.TestCase):
         self.assertIn("--help", self.invalid(self.plan, "--jsn"))
         self.assertIn("en", self.invalid(self.plan, "--lang", "fr"))
 
+    def test_manifest_directory_suffix_does_not_publish_a_report(self):
+        for suffix in {"/", "/.", os.sep, os.sep + "."}:
+            with self.subTest(suffix=suffix):
+                message = self.invalid(str(self.plan) + suffix, "--html", self.html, "--json")
+                self.assertEqual(json.loads(message)["status"], "invalid")
+                self.assertFalse(self.html.exists())
+
+    @unittest.skipUnless(os.name == "posix", "requires directory search permissions")
+    def test_inaccessible_input_directory_is_not_a_missing_path(self):
+        folder = self.folder / "导出 文件"
+        folder.mkdir()
+        (folder / self.csv.name).write_bytes(self.csv.read_bytes())
+        nested_plan = folder / self.plan.name
+        nested_plan.write_bytes(self.plan.read_bytes())
+        self.data["batches"][0]["file"] = f"{folder.name}/{self.csv.name}"
+        self.write_plan()
+        for plan, field in ((nested_plan, "manifest"), (self.plan, "batches[0].file")):
+            with self.subTest(field=field):
+                mode = folder.stat().st_mode
+                folder.chmod(0)
+                try:
+                    if os.access(folder, os.X_OK):
+                        self.skipTest("user can bypass directory permissions")
+                    message = self.invalid(plan, "--lang", "zh", "--html", self.html)
+                    error = json.loads(self.invalid(plan, "--json", "--html", self.html))
+                    self.assertFalse(self.html.exists())
+                    self.assertIn("权限", message)
+                    self.assertIn("目录", message)
+                    self.assertIn(field, error["error"])
+                    self.assertIn("permission", error["error"])
+                    self.assertNotIn(folder.name, message + error["error"])
+                finally:
+                    folder.chmod(mode)
+                self.assertEqual(run_cli(plan).returncode, 0)
+
+    def test_missing_inputs_still_point_to_the_path(self):
+        self.csv.unlink()
+        self.assertIn("relative path", self.invalid(self.plan))
+        self.plan.unlink()
+        self.assertIn("regular file", self.invalid(self.plan))
+
     def test_manifest_guidance_and_json_language(self):
         self.plan.write_text('{\n"target": }', encoding="utf-8")
         message = self.invalid(self.plan, "--lang", "zh")

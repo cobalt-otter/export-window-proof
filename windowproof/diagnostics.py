@@ -17,6 +17,9 @@ MESSAGES = {
     "manifest_file": (
         "manifest must be a regular file. Check the path to your JSON plan, e.g. examples/clean.json.",
         "找不到清单文件，或路径指向目录。请检查 JSON 文件路径，例如 examples/clean.json。"),
+    "input_access": (
+        "{where} permission denied. Check read access to the file and access to its parent directories.",
+        "{where} 权限不足。请检查文件的读取权限和上级目录的访问权限。"),
     "manifest_read": (
         "cannot read UTF-8 JSON manifest. Check the encoding, file permissions and JSON structure.",
         "无法读取 JSON 清单。请检查 UTF-8 编码、文件读取权限和 JSON 结构。"),

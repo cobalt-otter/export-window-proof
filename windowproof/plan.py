@@ -6,6 +6,7 @@ import unicodedata
 from dataclasses import dataclass
 from datetime import datetime, timezone, tzinfo
 from pathlib import Path, PureWindowsPath
+from stat import S_ISREG
 from typing import Tuple
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -142,8 +143,10 @@ def local_csv(base, value, where):
         raise Invalid("csv_relative", where=where)
     try:
         path = (base / relative).resolve(strict=True)
-        if path.is_relative_to(base) and path.is_file():
+        if path.is_relative_to(base) and S_ISREG(path.stat().st_mode):
             return path
+    except PermissionError as exc:
+        raise Invalid("input_access", where=f"{where}.file") from exc
     except (OSError, ValueError, RuntimeError):
         pass
     raise Invalid("csv_missing", where=where)
@@ -151,12 +154,17 @@ def local_csv(base, value, where):
 
 def load_plan(path: Path) -> Plan:
     try:
-        if not path.is_file():
+        # Path.is_file() can suppress access errors on newer Python versions.
+        if not S_ISREG(path.stat().st_mode):
             raise Invalid("manifest_file")
         base = path.resolve(strict=True).parent
         raw = json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_keys)
     except Invalid:
         raise
+    except PermissionError as exc:
+        raise Invalid("input_access", where="manifest") from exc
+    except (FileNotFoundError, NotADirectoryError) as exc:
+        raise Invalid("manifest_file") from exc
     except json.JSONDecodeError as exc:
         raise Invalid("json_syntax", line=exc.lineno, column=exc.colno) from exc
     except (ValueError, RecursionError, OSError, RuntimeError) as exc:
