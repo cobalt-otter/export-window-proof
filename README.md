@@ -10,7 +10,7 @@ run locally. No file is merged, corrected or deduplicated.
 定位断档、重叠、越界、重复 ID 和夏令时疑点。原文件保持不变。
 
 [中文用法](docs/zh-CN.md) · [Input and report reference](docs/reference.md) ·
-[Why this check](PRIOR-ART.md) · [Tests](docs/verification.md) · [MIT](LICENSE)
+[Why this check](PRIOR-ART.md) · [Tests](docs/verification.md) · [MITNC-1.0](LICENSE)
 
 ## Two errors can cancel out
 
@@ -85,3 +85,5 @@ python3 -m windowproof examples/review.json --lang zh --html review-zh.html
    and payload columns but contain counts, time bounds and line numbers.
 
 Run the tests with `python3 -B -m unittest discover -s tests -v`.
+
+This branch licenses original project material under [MITNC-1.0](LICENSE), to the extent the project can grant those rights. Previously released versions and material with separate notices, including third-party components and vendored snapshots, retain their original terms.
