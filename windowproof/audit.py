@@ -7,6 +7,8 @@ from datetime import timedelta
 from . import __version__
 from .plan import Batch, Invalid, Plan, TimeProblem, Window, instant, iso
 
+ISSUE_LINES_LIMIT = 100
+
 
 def micros(span: timedelta) -> int:
     return span // timedelta(microseconds=1)
@@ -100,8 +102,15 @@ def checked_lines(stream, name):
 def scan(batch: Batch, plan: Plan, index: IdIndex):
     earliest = latest = None
     issues = defaultdict(list)
+    totals = defaultdict(int)
     rows = inside = 0
     line = 1
+
+    def record_issue(code):
+        totals[code] += 1
+        if len(issues[code]) < ISSUE_LINES_LIMIT:
+            issues[code].append(line)
+
     try:
         with batch.path.open(encoding="utf-8-sig", errors="surrogateescape", newline="") as stream:
             reader = csv.reader(checked_lines(stream, batch.name), strict=True)
@@ -122,13 +131,13 @@ def scan(batch: Batch, plan: Plan, index: IdIndex):
                 rows += 1
                 key = row[id_pos]
                 if not key.strip():
-                    issues["missing_id"].append(line)
+                    record_issue("missing_id")
                 else:
                     index.add(key, batch.name, line)
                 try:
                     stamp = instant(row[time_pos], batch.zone)
                 except TimeProblem as exc:
-                    issues[str(exc)].append(line)
+                    record_issue(str(exc))
                     continue
                 if earliest is None or stamp < earliest:
                     earliest = stamp
@@ -137,7 +146,7 @@ def scan(batch: Batch, plan: Plan, index: IdIndex):
                 if batch.window.start <= stamp < batch.window.end:
                     inside += 1
                 else:
-                    issues["outside_window"].append(line)
+                    record_issue("outside_window")
     except csv.Error as exc:
         code = "csv_limit" if "field larger" in str(exc) else "csv_syntax"
         raise Invalid(code, batch=batch.name, line=line) from exc
@@ -149,7 +158,10 @@ def scan(batch: Batch, plan: Plan, index: IdIndex):
         "rows": rows, "inside_rows": inside,
         "observed_min": iso(earliest) if earliest else None,
         "observed_max": iso(latest) if latest else None,
-        "issues": dict(issues), "within_ids": 0, "cross_ids": 0, "repeated_rows": 0,
+        "issues": dict(issues), "issue_totals": dict(totals),
+        "issues_truncated": any(total > len(issues[code])
+                                for code, total in totals.items()),
+        "within_ids": 0, "cross_ids": 0, "repeated_rows": 0,
     }
 
 
@@ -171,7 +183,7 @@ def audit(plan: Plan):
     windows = coverage(plan, stats)
     ids = index.summary(stats)
     for item in stats.values():
-        review = (not item["rows"] or item["issues"] or item["repeated_rows"]
+        review = (not item["rows"] or item["issue_totals"] or item["repeated_rows"]
                   or item["shared_us"] or item["outside_us"])
         item["status"] = "review" if review else "ok"
     flagged = windows["gap_us"] or any(item["status"] == "review" for item in stats.values())

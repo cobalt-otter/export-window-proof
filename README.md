@@ -87,3 +87,8 @@ python3 -m windowproof examples/review.json --lang zh --html review-zh.html
 Run the tests with `python3 -B -m unittest discover -s tests -v`.
 
 This branch licenses original project material under [MITNC-1.0](LICENSE), to the extent the project can grant those rights. Previously released versions and material with separate notices, including third-party components and vendored snapshots, retain their original terms.
+
+
+### Bounded samples and extra exports (1.2.0)
+
+Each issue code keeps up to 100 line-number samples in `issues`; `issue_totals` holds exact counts and `issues_truncated` marks truncated batches. `--dump-json NEW.json` saves the full JSON report to a new `.json` file and `--segments-csv NEW.csv` saves coverage segments (`start,end,duration_us,kind,batches`, UTF-8 BOM, formula-leading cells prefixed with `'`) to a new `.csv` file. Like `--html`, all destinations are preflighted before scanning and published before stdout, never overwriting existing files or symlinks; exit codes remain 0/1/2.
