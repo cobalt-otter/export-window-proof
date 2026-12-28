@@ -1,9 +1,12 @@
 """Human views of the same JSON-ready facts. Only batch labels identify inputs."""
 
+import csv
+import io
 from datetime import datetime
 from html import escape
 from pathlib import Path
 
+from .audit import ISSUE_LINES_LIMIT
 from .plan import zone_for
 
 LABELS = {
@@ -57,8 +60,12 @@ LABELS = {
     "clean": ("Every interval is covered once. No row or ID issues found.", "窗口无缝覆盖目标范围，未发现记录或 ID 异常。"),
     "guide": ("Line numbers start at 1 and point to the first physical line of each record. Compare repeats before taking action.",
               "行号从 1 开始，指向记录在 CSV 中的首个物理行。请核对重复记录的含义，再决定如何处理。"),
-    "limit": ("Showing up to 10 groups and 10 lines per list. Use --json for all locations.",
+    "limit": ("Showing up to 10 groups and 10 lines per list. JSON keeps up to 100 line samples per code; see issue_totals.",
               "最多展示 10 组，每处最多列出 10 个行号。使用 --json 查看全部位置。"),
+    "sample_note": (
+        "Only the first {limit} line-number samples are listed for truncated codes; "
+        "the count in parentheses is exact.",
+        "截断的问题仅列前 {limit} 个行号样本；括号内为精确问题数。"),
 }
 
 
@@ -113,8 +120,28 @@ def action(report):
 def issues(item, tr):
     if not item["rows"]:
         yield tr("empty")
+    totals = item.get("issue_totals", {})
     for code, places in item["issues"].items():
-        yield f"{tr(code)}  ({len(places)})  {tr('lines')} {lines(places)}"
+        yield f"{tr(code)}  ({totals.get(code, len(places))})  {tr('lines')} {lines(places)}"
+
+
+def _csv_cell(value):
+    text = str(value)
+    if text.lstrip(" ").startswith(("=", "+", "-", "@")):
+        return "'" + text
+    return text
+
+
+def segments_csv(report):
+    stream = io.StringIO(newline="")
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(("start", "end", "duration_us", "kind", "batches"))
+    for part in report["coverage"]["segments"]:
+        writer.writerow((
+            _csv_cell(part["start"]), _csv_cell(part["end"]), part["duration_us"],
+            _csv_cell(part["kind"]), _csv_cell("|".join(part["batches"])),
+        ))
+    return stream.getvalue()
 
 
 def id_summary(ids, tr):
@@ -159,6 +186,8 @@ def text_report(report, lang):
             f"  {tr('observed')}  {b['observed_min'] or '—'}  /  {b['observed_max'] or '—'}",
         ])
         output.extend(f"  {issue}" for issue in issues(b, tr))
+        if b.get("issues_truncated"):
+            output.append(f"  {tr('sample_note').format(limit=ISSUE_LINES_LIMIT)}")
     output.extend(["", id_summary(ids, tr), *groups(ids, tr), tr("guide"), tr("limit"), tr("scope")])
     return "\n".join(output)
 
@@ -231,6 +260,9 @@ def html_report(report, lang):
                    f'{tr("outside")} {duration(b["outside_us"])} &nbsp; · &nbsp; '
                    f'{tr("cross")} {b["cross_ids"]} &nbsp; · &nbsp; {tr("within")} {b["within_ids"]}</p>')
         doc.extend(f'<p class="note">{escape(issue)}</p>' for issue in issues(b, tr))
+        if b.get("issues_truncated"):
+            note = escape(tr("sample_note").format(limit=ISSUE_LINES_LIMIT))
+            doc.append(f'<p class="note">{note}</p>')
         doc.append('</article>')
     doc.extend([f'</section><section id="ids" tabindex="-1"><h2>03 &nbsp; {tr("ids")}</h2>',
                 f'<strong>{id_summary(ids, tr)}</strong>'])

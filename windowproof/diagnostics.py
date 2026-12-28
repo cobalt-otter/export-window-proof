@@ -120,6 +120,36 @@ MESSAGES = {
     "html_write": (
         "cannot create the HTML report. Check the output directory, permissions and free space.",
         "无法生成 HTML 报告。请检查输出目录、写入权限和可用空间。"),
+    "json_extension": (
+        "--dump-json needs a new .json file, e.g. --dump-json report.json.",
+        "--dump-json 需要新的 .json 文件名，例如 --dump-json report.json。"),
+    "json_exists": (
+        "--dump-json destination exists. Choose a new filename or omit --dump-json.",
+        "--dump-json 目标已存在。请换一个新文件名或省略 --dump-json。"),
+    "json_directory": (
+        "--dump-json needs an existing output directory. Create it first or choose another folder.",
+        "--dump-json 的输出目录不存在或无法访问。请先创建目录，或选择其他目录。"),
+    "json_write": (
+        "cannot create the JSON report. Check the output directory, permissions and free space.",
+        "无法生成 JSON 报告文件。请检查输出目录、写入权限和可用空间。"),
+    "json_unsupported": (
+        "--dump-json needs hard link support on this filesystem. Choose a different local disk or omit it.",
+        "--dump-json 所在文件系统不支持硬链接。请选择其他本地磁盘或省略该参数。"),
+    "segments_csv_extension": (
+        "--segments-csv needs a new .csv file, e.g. --segments-csv segments.csv.",
+        "--segments-csv 需要新的 .csv 文件名，例如 --segments-csv segments.csv。"),
+    "segments_csv_exists": (
+        "--segments-csv destination exists. Choose a new filename or omit --segments-csv.",
+        "--segments-csv 目标已存在。请换一个新文件名或省略 --segments-csv。"),
+    "segments_csv_directory": (
+        "--segments-csv needs an existing output directory. Create it first or choose another folder.",
+        "--segments-csv 的输出目录不存在或无法访问。请先创建目录，或选择其他目录。"),
+    "segments_csv_write": (
+        "cannot create the segments CSV. Check the output directory, permissions and free space.",
+        "无法生成覆盖分段 CSV。请检查输出目录、写入权限和可用空间。"),
+    "segments_csv_unsupported": (
+        "--segments-csv needs hard link support on this filesystem. Choose a local disk or omit it.",
+        "--segments-csv 所在文件系统不支持硬链接。请选择其他本地磁盘或省略该参数。"),
     "stdout": (
         "cannot write to standard output. Check the pipe or destination and retry.",
         "无法写入标准输出。请检查管道或输出位置后重试。"),

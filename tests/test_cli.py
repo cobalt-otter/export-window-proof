@@ -89,7 +89,7 @@ class AuditCLI(unittest.TestCase):
             self.assertIn(phrase, run.stdout)
             self.assertIn("00:30:00", run.stdout)
         self.assertIn("--json", cli("--help").stdout)
-        self.assertIn("1.1.0", cli("--version").stdout)
+        self.assertIn("1.2.0", cli("--version").stdout)
         self.assertEqual(cli("--bad-option").returncode, 2)
 
     def test_boundary_precision_and_no_cadence_guessing(self):

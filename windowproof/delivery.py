@@ -8,15 +8,16 @@ from pathlib import Path
 from .plan import Invalid
 
 
-def save_html(path: Path, page: str) -> None:
+def save_new_text(path: Path, text: str, *, encoding="utf-8", newline="\n",
+                  unsupported_code=None) -> None:
     # Use the destination filesystem. Readers must never see a partial final file.
-    stream = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", newline="\n",
+    stream = tempfile.NamedTemporaryFile(mode="w", encoding=encoding, newline=newline,
                                          dir=path.parent, prefix=".windowproof-",
                                          suffix=".tmp", delete=False)
     staged = Path(stream.name)
     try:
         with stream:
-            stream.write(page)
+            stream.write(text)
             stream.flush()
             os.fsync(stream.fileno())
         if os.name == "nt":
@@ -28,7 +29,13 @@ def save_html(path: Path, page: str) -> None:
                 os.link(staged, path)
             except OSError as exc:
                 if exc.errno in (errno.ENOSYS, errno.ENOTSUP, errno.EOPNOTSUPP):
-                    raise Invalid("html_unsupported") from exc
+                    if unsupported_code is not None:
+                        raise Invalid(unsupported_code) from exc
                 raise
     finally:
         staged.unlink(missing_ok=True)
+
+
+def save_html(path: Path, page: str) -> None:
+    save_new_text(path, page, encoding="utf-8", newline="\n",
+                  unsupported_code="html_unsupported")
